@@ -1,0 +1,25 @@
+name: Build puzzles library
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install zstandard chess
+      - run: curl -fL -o lichess_db_puzzle.csv.zst https://database.lichess.org/lichess_db_puzzle.csv.zst
+      - run: python3 library/tools/build_puzzles.py lichess_db_puzzle.csv.zst
+      - run: |
+          rm -f lichess_db_puzzle.csv.zst
+          du -sh library/puzzles
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add library/puzzles
+          git commit -m "Add Lichess puzzles library"
+          git push
